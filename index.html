@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#18304b">
+<link rel="icon" href="data:,">
+<title>雪境 · 落日雪道</title>
+  <script type="module" crossorigin src="./assets/index-BJECUPuk.js"></script>
+</head>
+<body>
+<style>
+#trial{--sky:#415b82;--mist:#ffdbb1;--ink:#13283e;--accent:#34608b;position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:auto;box-sizing:border-box;padding:18px;background:radial-gradient(ellipse at 80% 8%,#ffffff38,transparent 50%),linear-gradient(157deg,var(--sky),var(--mist));text-align:left;letter-spacing:normal;color:var(--ink);font:500 14px/1.55 system-ui,"PingFang SC",sans-serif;isolation:isolate;pointer-events:auto;cursor:default;touch-action:manipulation}
+#trial::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(#ffffff50 1px,transparent 1.5px) 50%/24px 24px;mask-image:linear-gradient(130deg,#000,transparent 55%,#000)}
+#trial [hidden],#trial[hidden]{display:none!important}
+#trial .pane{width:min(100%,440px);min-width:0;box-sizing:border-box;padding:clamp(22px,6vw,34px);border-radius:26px;background:#fbfdff;box-shadow:0 18px 55px #0d336b35,0 3px 8px #0d336b12;border:1px solid white}
+#trial .top{display:flex;align-items:center;gap:11px;color:var(--accent);font:800 12px/1.2 system-ui;letter-spacing:.12em}
+#trial svg{stroke:none;width:44px;height:48px;display:block;animation:trial-float 2s ease-in-out infinite}
+#trial strong{margin-left:auto;color:var(--ink);font:800 clamp(27px,8vw,38px)/1.2 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+#trial .name{margin:20px 0 14px;font:800 clamp(18px,5.2vw,24px)/1.35 system-ui,"PingFang SC",sans-serif;text-wrap:balance}
+#trial .track{height:9px;background:#dfebf6;border-radius:20px;overflow:hidden}
+#trial .bar{position:relative;overflow:hidden;width:0;height:100%;border-radius:inherit;background:linear-gradient(110deg,var(--accent),#1fc5cc);transition:width .12s linear}
+#trial .bar::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 33%,#ffffff99,transparent 66%);animation:trial-shine 1.7s linear infinite}
+#trial .info{margin-top:14px;overflow-wrap:anywhere;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#trial .tip{margin-top:7px;color:#47617e;font-size:13px;overflow-wrap:anywhere}
+#trial button{position:static;display:block;transform:none;height:auto;width:auto;aspect-ratio:auto;opacity:1;margin:17px 0 0;border:none;border-radius:12px;background:var(--accent);color:#fff;padding:12px 22px;font:700 15px system-ui;cursor:pointer;pointer-events:auto}
+#trial.failed svg,#trial.failed .bar::after{animation:none}
+#trial.failed .top,#trial.failed .info{color:#a33c27}
+@keyframes trial-float{50%{transform:translateY(-5px)}}
+@keyframes trial-shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){#trial svg,#trial .bar::after{animation:none}#trial .bar{transition:none}}
+</style>
+<div id="trial" role="status" aria-live="polite">
+ <div class="pane">
+  <div class="top"><svg aria-hidden="true" viewBox="0 0 50 50"><circle fill="#ffad59" cx="29" cy="16" r="12"/><path fill="#709bc4" d="M6 39 30 12 50 39"/><path fill="#1b4267" d="M0 39 17 9 39 39"/><path fill="white" d="M11 19 17 9 25 20 19 18 16 22Z"/></svg><span>即将出发</span><strong>0%</strong></div>
+  <div class="name">雪境 · 落日雪道</div>
+  <div class="track" role="progressbar" aria-label="加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar"></div></div>
+  <div class="info">正在检查浏览器支持…</div>
+  <div class="tip" hidden></div>
+  <button type="button" hidden>重新加载</button>
+ </div>
+</div>
+<script>
+window.Trial = (() => {
+ const root=document.getElementById('trial'), el=s=>root.querySelector(s);
+ const tip=el('.tip'), info=el('.info'), retry=el('button');
+ const controller=new AbortController(), {signal}=controller;
+ let ended=false, percent=0, idle, slow=false, stage=info.textContent;
+ const timer=setTimeout(()=>{slow=true; hint()},8000);
+ function hint(){
+  if(!slow)return;
+  tip.hidden=false;
+  tip.textContent=/下载|加载/.test(stage)?'首次下载可能较慢，请保持页面打开。':'这一步在你的设备上花了点时间，请稍候。';
+ }
+ function stop(){
+  ended=true;clearTimeout(timer);clearTimeout(idle);controller.abort();
+ }
+ function fail(reason){
+  if(ended)return;
+  stop();
+  const message=String(reason?.message||(reason?.target?.src?'资源下载失败。'+reason.target.src:'')||reason||'未知错误').slice(0,200);
+  root.classList.add('failed');
+  el('.top span').textContent='加载中断';
+  info.textContent=stage;
+  const http=message.match(/responded with (\d{3})/i);
+  if(http)tip.textContent='资源下载失败（HTTP '+http[1]+'），请稍后重试。';
+  else if(/Failed to fetch|NetworkError|Load failed|importing a module|module script/i.test(message))
+   tip.textContent='下载失败，请检查网络后重试。';
+  else tip.textContent=message;
+  tip.hidden=retry.hidden=false;
+  retry.focus({preventScroll:true});
+  retry.onclick=()=>location.reload();
+ }
+ function touch(){
+  if(ended)return;
+  clearTimeout(idle);
+  idle=setTimeout(()=>fail('连续 25 秒没有进展，请检查网络或重新加载。'),25000);
+ }
+ function step(value,label,detail=''){
+  if(ended)return;
+  touch();
+  percent=Math.max(percent,Math.min(99,Math.floor(value)));
+  stage=label; info.textContent=label+(detail?' · '+detail:'');
+  el('strong').textContent=percent+'%';
+  el('.track').setAttribute('aria-valuenow',percent);
+  el('.bar').style.width=percent+'%';
+  hint();
+ }
+ const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+ async function ready(){
+  if(ended)return;
+  stop();
+  el('.top span').textContent='准备就绪';
+  el('strong').textContent='100%';
+  el('.track').setAttribute('aria-valuenow',100);
+  Object.assign(el('.bar').style,{transition:'none',width:'100%'});
+  info.textContent='雪道就绪';tip.hidden=true;
+  await paint();root.hidden=true;
+ }
+ async function check(api){
+  if(api==='webgpu'){
+   const adapter=await navigator.gpu?.requestAdapter();
+   if(!adapter)throw Error('无法启用 WebGPU，请用支持 WebGPU 的浏览器并打开硬件加速。');
+   return adapter;
+  }else if(api==='webgl2'){
+   const gl=document.createElement('canvas').getContext('webgl2');
+   if(!gl)throw Error('当前浏览器无法显示雪景，请打开硬件加速或换用新版浏览器。');
+   gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }else if(api==='2d'&&!document.createElement('canvas').getContext('2d')){
+   throw Error('当前浏览器无法启用 Canvas 2D，请使用新版浏览器。');
+  }
+ }
+ async function bytes(url,onChunk=()=>{}){
+  let response;
+  try{response=await fetch(url,{signal})}
+  catch(error){throw Error('无法下载 '+url+'，请检查网络。'+error.message)}
+  if(!response.ok)throw Error('下载失败（HTTP '+response.status+'） '+url);
+  if(!response.body){const b=await response.arrayBuffer();touch();onChunk(b.byteLength);return b}
+  const reader=response.body.getReader(),parts=[];
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)break;
+   parts.push(value);touch();onChunk(value.byteLength);
+  }
+  return new Blob(parts).arrayBuffer();
+ }
+ window.addEventListener('error',e=>{
+  if(e.target===window)fail('脚本出错，'+(e.error?.message||e.message));
+  else if(e.target.tagName==='SCRIPT')fail('脚本下载失败，请检查网络。'+e.target.src);
+ },{capture:true,signal});
+ window.addEventListener('unhandledrejection',e=>fail(e.reason),{signal});
+ window.addEventListener('offline',()=>fail('网络已断开，请联网后重试。'),{signal});
+ touch();
+ return {step,touch,paint,check,bytes,ready,fail,signal,get ended(){return ended}};
+})();
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;color:white;background:#182b41;font:500 14px/1.5 system-ui,"PingFang SC",sans-serif;overscroll-behavior:none;user-select:none;touch-action:none}
+[hidden]{display:none!important}
+#snow{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#snow:active{cursor:grabbing}
+#player{position:fixed;inset:0;pointer-events:none}
+#player button{appearance:none;pointer-events:auto;cursor:pointer;border:0;font:inherit;touch-action:none;color:inherit}
+#intro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 1rem max(5.7vh,env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(9,22,42,.65),transparent 33%);text-shadow:0 1px 12px #0c1e36}
+#route{position:absolute;top:max(4.3vh,env(safe-area-inset-top));left:3.3vw;display:flex;align-items:center;gap:15px;filter:drop-shadow(0 1px 12px #112039)}
+#route h1{font:800 clamp(27px,3vw,42px)/1.1 "Songti SC",serif;letter-spacing:.1em;margin:0}
+#route span{border-left:1px solid #ffffff86;padding-left:15px;letter-spacing:.18em;font-size:12px}
+#player #go{padding:14px 26px 14px 31px;border-radius:99px;background:#fff6e6eF;color:#24374a;font-weight:700;letter-spacing:.13em;font-size:16px;box-shadow:0 4px 20px #14294632;display:flex;align-items:center;gap:16px}
+#go svg{width:20px}
+#player #go:hover{background:#fff;transform:translateY(-2px)}
+#hint{font-size:13px;margin:19px 0 0;letter-spacing:.045em;display:flex;gap:21px;flex-wrap:wrap;justify-content:center}
+#hint b{font-weight:600;color:#ffe5bd;margin-right:5px}
+#touch{display:none;position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:14px;right:14px;gap:10px;align-items:end}
+#touch button{background:#142a4561;border:1px solid #ffffff66;border-radius:50%;width:57px;height:57px;font-weight:600;backdrop-filter:blur(6px)}
+#touch button:first-child,#touch button:nth-child(2){font-size:24px}
+#touch button:active{background:#173054ab}
+#touch button:nth-child(3){margin-left:auto}
+#touch #view{position:absolute;right:0;bottom:72px;font-size:12px;width:44px;height:44px}
+#mobile{display:none}
+@media(pointer:coarse),(max-width:680px){
+ #touch{display:flex}#hint{display:none}#mobile{display:block}
+ #intro{padding-bottom:9vh}#route{left:6vw}#route span{letter-spacing:.05em}
+}
+body.directing #player{display:none}
+#ride{position:absolute;top:max(3.9vh,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(790px,94%);font-variant-numeric:tabular-nums;color:#fff;display:flex;justify-content:space-between;align-items:start;gap:12px}
+#ride .reading{display:flex;align-items:baseline;gap:6px;font-weight:600;font-size:12px;line-height:1;text-shadow:0 1px 6px #081630;white-space:nowrap}
+#ride b{font-size:25px;font-weight:700;letter-spacing:-.036em}
+#ride .num{display:flex;gap:18px;align-items:center;border:1px solid #d0e7ff4f;border-radius:16px;padding:10px 16px;background:linear-gradient(145deg,#0b233bdb,#1c3044bd);box-shadow:0 5px 18px #0b1e3a1c}
+#ride .num .reading+.reading{border-left:1px solid #ffffff4d;padding-left:15px}
+#ride .routebar{flex:1;display:flex;align-items:center;flex-direction:column;max-width:238px;margin-top:3px;text-shadow:0 1px 5px #142442,0 1px 9px #102342}
+#remain{font-weight:680;font-size:13px;letter-spacing:.035em}
+#laneProgress{width:99%;height:5px;margin-top:7px;overflow:hidden;background:#192e4896;border-radius:9px;outline:1px solid #ffffff85}
+#progress{display:block;height:100%;background:#ffc26a;transform-origin:left}
+#ride .peakHud{font-weight:520;color:#ffe7b4;margin-left:3px}#ride .reading i{font-style:normal;color:#d1e2ed}
+#ride.boosted #combo,#ride.flying #airTime,#ride #score{color:#ffd28a}
+#notice{position:absolute;top:calc(100% + 15px);left:50%;transform:translateX(-50%);border-radius:99px;white-space:nowrap;background:#112333cd;box-shadow:0 3px 12px #0f213529;padding:7px 19px;font-size:15px;font-weight:700;letter-spacing:.04em;color:#ffe3ac}
+#results{width:min(595px,94vw);margin:0 0 16px;padding:15px 23px 17px;border-radius:22px;color:#fff;background:linear-gradient(111deg,#0c2237ef,#182c3de6);box-shadow:0 8px 32px #0b152f33;border:1px solid #e7d9c862;text-shadow:none;font-variant-numeric:tabular-nums}
+#results header{display:flex;align-items:center;justify-content:space-between;line-height:1.2;margin-bottom:12px}
+#results h2{font:700 18px "Songti SC",serif;letter-spacing:.1em;margin:0}
+#results header small{margin-left:11px;color:#b1cadf}
+#total{font-size:26px;color:#ffd390;margin-right:7px}
+#results dl{display:grid;grid-template-columns:repeat(4,1fr);margin:0;gap:6px;text-align:center}
+#results dl div+div{border-left:1px solid #ffffff28}
+#results dt{font-size:12px;color:#c4d5e6;margin-bottom:3px}
+#results dd{margin:0;font-size:17px;font-weight:650}
+#player #activate{position:absolute;top:12px;left:12px;font-size:12px;background:#162943af;border-radius:16px;padding:6px 11px}
+#touch #spinTouch{position:absolute;right:57px;bottom:72px;font-size:12px;width:46px;height:46px;background:#0c354cbd}
+@media(max-width:930px){#player #activate{top:auto;bottom:143px}}
+@media(max-width:680px){
+ #ride .peakHud{display:none} #ride{display:grid;grid-template-columns:1fr auto;gap:9px;top:max(19px,env(safe-area-inset-top))}
+ #ride .num{gap:6px;padding:8px;border-radius:13px;justify-content:space-between}
+ #ride .reading{gap:3px;font-size:10px}#ride b{font-size:18px}
+ #ride .num .reading+.reading{padding-left:8px}
+ #ride .routebar{grid-column:1/-1;grid-row:2;justify-self:center;width:54%;margin:0}#remain{font-size:12px}
+ #laneProgress{height:3px;margin-top:3px}
+ #results{padding:13px 9px;margin-bottom:11px}#results dd{font-size:13px}
+ #results h2{font-size:16px}#results header{padding:0 9px}#total{font-size:21px}
+ #notice{font-size:13px;top:calc(100% + 12px)}
+}
+@media(max-width:365px){#ride b{font-size:15px}#ride .reading i{font-size:9px}#ride .num{gap:4px;padding:6px}#ride .num .reading+.reading{padding-left:4px}}
+@media(max-height:510px){#results{padding:8px 15px}#results header{margin:0 0 5px}#player #go{padding:9px 18px}}
+</style>
+<canvas id="snow" aria-label="落日雪道"></canvas>
+<div id="player">
+  <div id="intro">
+    <div id="route"><h1>雪境</h1><span id="stage">落日雪道　4 公里</span></div>
+    <section id="results" hidden aria-label="本趟成绩单">
+      <header><div><h2 style="display:inline">本趟成绩单</h2><small id="finishRoute"></small></div><strong><span id="total"></span>分</strong></header>
+      <dl><div><dt>极速</dt><dd id="peak"></dd></div><div><dt>最长腾空</dt><dd id="bestAir"></dd></div><div><dt>穿旗连击</dt><dd id="streak"></dd></div><div><dt>特技分</dt><dd id="style"></dd></div></dl>
+    </section>
+    <button id="go"><span id="goLabel">出发</span><svg viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 8h20m-7-7 7 7-7 7"/></svg></button>
+    <div id="hint"><span><b>W / S</b> 加速 / 刹车</span><span><b>A / D</b> 压弯</span><span><b>空格</b> 跳跃 / 抓板</span><span><b>E</b> 转体</span><span><b>V</b> 跟拍</span><span><b>C</b> 回望</span><span><b>R</b> 重来</span></div>
+    <p id="mobile">按住左右键压弯，轻点跳跃</p>
+  </div>
+  <div id="ride" hidden>
+    <div class="num"><div class="reading"><b id="vel"></b><i>km/h</i><small class="peakHud">极速 <span id="top"></span></small></div><div class="reading"><i>腾空</i><b id="airTime"></b><i>秒</i></div></div>
+    <div class="routebar"><span id="remain"></span><div id="laneProgress"><span id="progress"></span></div></div>
+    <div class="num"><div class="reading"><i>连击</i><b id="combo"></b></div><div class="reading"><b id="score"></b><i>分</i></div></div>
+    <span id="notice" hidden></span>
+  </div>
+  <button id="activate" hidden>开启声音</button>
+  <div id="touch" hidden><button data-key="KeyA" aria-label="左转">‹</button><button data-key="KeyD" aria-label="右转">›</button><button data-key="KeyS">刹车</button><button data-key="KeyW">加速</button><button id="jumpTouch" data-key="Space">跳跃</button><button id="spinTouch" data-key="KeyE" hidden>转体</button><button id="view" data-key="KeyV">视角</button></div>
+</div>
+</body>
+</html>
