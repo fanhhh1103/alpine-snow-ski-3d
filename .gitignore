@@ -1,0 +1,4 @@
+node_modules/
+source/dist/
+source/public/
+.DS_Store
